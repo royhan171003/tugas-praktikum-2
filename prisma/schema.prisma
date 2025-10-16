@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model users {
+  id        Int       @id @default(autoincrement())
+  email     String
+  username  String
+  phone     String
+  password  String
+  gender    String
+  dob       DateTime?
+  address   String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  orders    orders[]
+  ratings   ratings[]
+}
+
+model buyers {
+  id              BigInt    @id @default(autoincrement())
+  phone           String
+  username        String
+  activation_code String
+  expired         DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  orders          orders[]
+}
+
+model vouchers {
+  id            Int       @id @default(autoincrement())
+  name          String
+  code          String
+  expired_time  DateTime?
+  quantity_used Int       @default(0)
+  quantity_max  Int
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  discount      Float
+  orders        orders[]
+}
+
+model orders {
+  id         BigInt          @id @default(autoincrement())
+  order_code String
+  user_id    Int?
+  buyer_id   BigInt?
+  voucher_id Int?
+  discount   Float?
+  desc       String?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  total      Float           @default(0)
+  details    detail_orders[]
+  buyer      buyers?         @relation(fields: [buyer_id], references: [id])
+  user       users?          @relation(fields: [user_id], references: [id])
+  voucher    vouchers?       @relation(fields: [voucher_id], references: [id])
+
+  @@index([buyer_id], map: "orders_buyer_id_fkey")
+  @@index([user_id], map: "orders_user_id_fkey")
+  @@index([voucher_id], map: "orders_voucher_id_fkey")
+}
+
+model detail_orders {
+  id         BigInt   @id @default(autoincrement())
+  order_id   BigInt
+  product_id Int
+  price      Float
+  quantity   Float
+  sub_total  Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  order      orders   @relation(fields: [order_id], references: [id])
+  product    products @relation(fields: [product_id], references: [id])
+
+  @@index([order_id], map: "detail_orders_order_id_fkey")
+  @@index([product_id], map: "detail_orders_product_id_fkey")
+}
+
+model products {
+  id           Int             @id @default(autoincrement())
+  product_code String
+  name         String
+  image        String?
+  type         String
+  price        Float
+  desc         String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  details      detail_orders[]
+  ratings      ratings[]
+}
+
+model ratings {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  product_id Int
+  rating     Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  product    products @relation(fields: [product_id], references: [id])
+  user       users    @relation(fields: [user_id], references: [id])
+
+  @@index([product_id], map: "ratings_product_id_fkey")
+  @@index([user_id], map: "ratings_user_id_fkey")
+}
